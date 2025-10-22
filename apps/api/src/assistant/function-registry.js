@@ -17,7 +17,7 @@ class FunctionRegistry {
     }
     return schemas;
   }
-
+  
   async execute(name, args) {
     if (!this.functions[name]) {
       throw new Error(`Function "${name}" is not registered`);
@@ -35,7 +35,7 @@ registry.register('getOrderStatus', async ({ orderId }) => {
     const order = await db.collection('orders').findOne({ _id: new ObjectId(orderId) });
     if (!order) throw new Error('Order not found');
     return order;
-  } catch (error) {
+    } catch (error) {
     throw new Error(`Failed to get order: ${error.message}`);
   }
 }, { orderId: 'string' });
@@ -43,7 +43,7 @@ registry.register('getOrderStatus', async ({ orderId }) => {
 // 2. Search products
 registry.register('searchProducts', async ({ query, limit = 10 }) => {
   try {
-    const db = getDB();
+        const db = getDB();
     const products = await db.collection('products')
       .find({
         name: { $regex: query, $options: 'i' }
@@ -59,8 +59,8 @@ registry.register('searchProducts', async ({ query, limit = 10 }) => {
 // 3. Get customer orders by email
 registry.register('getCustomerOrders', async ({ email }) => {
   try {
-    const db = getDB();
-    
+        const db = getDB();
+        
     // Escape special regex characters in email
     const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     
@@ -68,15 +68,15 @@ registry.register('getCustomerOrders', async ({ email }) => {
     const customer = await db.collection('customers').findOne({ 
       email: new RegExp(`^${escapedEmail}$`, 'i') 
     });
-    
-    if (!customer) {
+        
+        if (!customer) {
       return { success: false, error: 'Customer not found' };
-    }
-
+        }
+        
     // Get customer orders
-    const orders = await db.collection('orders')
-      .find({ customerId: customer._id.toString() })
-      .toArray();
+        const orders = await db.collection('orders')
+          .find({ customerId: customer._id.toString() })
+          .toArray();
     
     return { success: true, result: orders };
   } catch (error) {

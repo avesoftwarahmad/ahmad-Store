@@ -5,7 +5,6 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { connectDB } = require('./db');
-const { autoSeedIfEmpty } = require('./seed-once');
 const { globalErrorHandler, notFoundHandler } = require('./middleware/error-handler');
 
 // Load environment variables
@@ -215,8 +214,19 @@ async function startServer() {
     // Build frontend if needed
     await buildFrontendIfNeeded();
     
-    // Auto-seed once if database is empty (controlled by env)
-    await autoSeedIfEmpty();
+    // Auto-seed if enabled via environment variable  
+    if (process.env.AUTO_SEED === 'true') {
+      console.log('🌱 AUTO_SEED enabled - will seed database...');
+      try {
+        const { exec } = require('child_process');
+        const util = require('util');
+        const execPromise = util.promisify(exec);
+        await execPromise('node scripts/seed.js', { cwd: __dirname + '/..' });
+        console.log('✅ Database seeded successfully');
+      } catch (error) {
+        console.log('ℹ️ Seed info:', error.message);
+      }
+    }
     
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);

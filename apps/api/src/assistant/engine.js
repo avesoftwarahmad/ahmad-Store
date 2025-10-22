@@ -169,7 +169,8 @@ function sanitizeResponse(text) {
  * Main assistant engine with LLM support
  */
 async function assistantEngine(userQuery) {
-  const intent = detectIntent(userQuery);
+  const intentResult = detectIntent(userQuery);
+  const intent = typeof intentResult === 'string' ? intentResult : intentResult.intent;
   let text = '';
   const functionsCalled = [];
 
@@ -222,11 +223,12 @@ async function assistantEngine(userQuery) {
 
       case 'product_search': {
         const searchQuery = userQuery.replace(/(find|search|show me|buy|looking for)/gi, '').trim();
-        const results = await registry.execute('searchProducts', { query: searchQuery, limit: 5 });
+        const result = await registry.execute('searchProducts', { query: searchQuery, limit: 5 });
+        const products = result.success && result.result ? result.result.products : [];
         functionsCalled.push('searchProducts');
-        if (results.length > 0) {
-          text = `Great taste! I found ${results.length} ${results.length === 1 ? 'product' : 'products'} that might interest you:\n\n` + 
-                 results.map((p, i) => `${i + 1}. ${p.name} - $${p.price}${p.stock > 0 ? ' ✓ In Stock' : ' (Out of Stock)'}`).join('\n') +
+        if (products.length > 0) {
+          text = `Great taste! I found ${products.length} ${products.length === 1 ? 'product' : 'products'} that might interest you:\n\n` + 
+                 products.map((p, i) => `${i + 1}. ${p.name} - $${p.price}${p.stock > 0 ? ' ✓ In Stock' : ' (Out of Stock)'}`).join('\n') +
                  `\n\nWould you like to know more about any of these?`;
         } else {
           text = `I couldn't find any products matching "${searchQuery}" right now. Could you try a different search term? Or I can show you our popular items!`;
@@ -317,13 +319,19 @@ const assistantRouter = express.Router();
 // POST /api/assistant/chat - Main chat endpoint
 assistantRouter.post('/chat', async (req, res) => {
   try {
-    const { query, context } = req.body;
+    const { query, message, context } = req.body;
+    const userQuery = query || message;
     
-    if (!query) {
-      return res.status(400).json({ error: 'Query is required' });
+    if (!userQuery) {
+      return res.status(400).json({
+        error: {
+          code: 'MISSING_QUERY', 
+          message: 'Query or message is required' 
+        }
+      });
     }
     
-    const result = await assistantEngine(query);
+    const result = await assistantEngine(userQuery);
     
     res.json({
       response: result.text,
@@ -333,7 +341,12 @@ assistantRouter.post('/chat', async (req, res) => {
     });
   } catch (error) {
     console.error('Assistant error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({
+      error: {
+        code: 'INTERNAL_ERROR', 
+        message: 'Internal server error' 
+      }
+    });
   }
 });
 
@@ -361,14 +374,14 @@ assistantRouter.get('/info', (req, res) => {
       knowledgeBaseSize: knowledgeBase.length
     });
   } catch (error) {
-    res.json({
+  res.json({
       identity: {
         name: 'Alex',
         role: 'Support Specialist'
       },
       availableFunctions: [],
-      knowledgeBaseSize: knowledgeBase.length
-    });
+    knowledgeBaseSize: knowledgeBase.length
+  });
   }
 });
 

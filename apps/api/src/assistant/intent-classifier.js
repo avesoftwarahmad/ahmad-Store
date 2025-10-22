@@ -25,27 +25,30 @@ const INTENTS = {
 /**
  * Detects user intent based on keyword matching.
  * @param {string} userQuery - The user input
- * @returns {string} - The detected intent
+ * @returns {object} - Object with { intent, confidence }
  */
 function detectIntent(userQuery) {
   const query = userQuery.toLowerCase();
 
   // Loop through all intents and check for keyword match
   for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
-    if (keywords.some(kw => query.includes(kw))) {
-      return intent;
+    const matches = keywords.filter(kw => query.includes(kw));
+    if (matches.length > 0) {
+      // Calculate confidence based on number of matching keywords
+      const confidence = Math.min((matches.length / keywords.length) + 0.5, 1.0);
+      return { intent, confidence };
     }
   }
 
   // Fallback if no match found
-  return INTENTS.CHITCHAT;
+  return { intent: INTENTS.CHITCHAT, confidence: 0.3 };
 }
 
 // Alias for test compatibility
 const classifyIntent = detectIntent;
 
-module.exports = { 
-  detectIntent, 
-  classifyIntent, 
-  INTENTS 
+module.exports = {
+  detectIntent,
+  classifyIntent,
+  INTENTS
 };
