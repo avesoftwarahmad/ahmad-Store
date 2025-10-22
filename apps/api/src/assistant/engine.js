@@ -17,7 +17,7 @@ let localLLM = null;
 // Try to load local LLM
 try {
   localLLM = require('./local-llm');
-  console.log('🤖 Local LLM module loaded');
+  console.log('🤖 Local LLM module loaded (FLAN-T5 Small)');
 } catch (error) {
   console.log('⚠️ Local LLM not available (install @xenova/transformers to enable)');
 }
